@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Link Functions in Circular–Linear Regression · Ethan-Jöhl Smith</title>
+  <meta name="description" content="Abridged MSc dissertation: how the choice between the arctangent and scaled-probit link functions affects forward and inverse prediction (calibration) in circular–linear von Mises regression.">
+  <meta property="og:title" content="An investigation of link functions in circular–linear regression">
+  <meta property="og:description" content="Abridged MSc (Advanced Data Analytics) dissertation, University of Pretoria.">
+  <meta property="og:type" content="article">
+  <script>
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wide">
+    <a class="brand" href="#top">Circular–linear calibration</a>
+    <nav aria-label="Sections">
+      <a href="#problem">Problem</a>
+      <a href="#theory">Theory</a>
+      <a href="#estimation">Estimation</a>
+      <a href="#simulation">Simulation</a>
+      <a href="#applications">Applications</a>
+      <a href="#conclusions">Conclusions</a>
+    </nav>
+    <button id="theme-toggle" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+  </div>
+</div>
+
+<main id="top">
+  <header class="hero wrap">
+    <p class="eyebrow">MSc Advanced Data Analytics · Abridged dissertation</p>
+    <h1>An investigation of link functions in circular–linear regression</h1>
+    <p class="byline">
+      <strong>Ethan-Jöhl Smith</strong> · Department of Statistics, University of Pretoria · November 2026<br>
+      Supervised by Prof. Andriette Bekker and Dr Priyanka Nagar
+    </p>
+    <p class="lede">
+      When a regression model is fitted to an angle and then <em>inverted</em> to recover the quantity that produced it,
+      the link function matters far more than forward fit suggests. I compare the conventional arctangent link with
+      the scaled-probit link in von Mises regression, through asymptotic analysis, large Monte Carlo
+      simulations and two real datasets.
+    </p>
+    <div class="buttons">
+      <!-- Set href and remove `hidden` to show this button. -->
+      <a class="btn primary" id="link-code" href="#" hidden>Code &amp; data</a>
+      <a class="btn" href="#conclusions">Jump to findings ↓</a>
+    </div>
+
+    <div class="tiles" aria-label="Study at a glance">
+      <div class="tile"><div class="num" id="stat-configs">256</div><div class="lbl">simulation settings, 1 000 replicates each</div></div>
+      <div class="tile"><div class="num" id="stat-runs">61.4M</div><div class="lbl">L-BFGS-B fits in the principal configuration</div></div>
+      <div class="tile"><div class="num">2</div><div class="lbl">real datasets: flywheels &amp; honey buzzards</div></div>
+      <div class="tile"><div class="num" id="stat-reduction">78%</div><div class="lbl">lower held-out inverse MSE with scaled probit (flywheels)</div></div>
+    </div>
+  </header>
+
+  <!-- ===================================================== -->
+  <section id="problem" class="wrap">
+    <h2><span class="num">1</span>Forward regression vs. calibration</h2>
+    <p>
+      Circular data such as directions, angles of imbalance and times of day live on the unit circle, so ordinary
+      linear regression is inappropriate: \(-\pi\) and \(\pi\) are the same point. <em>Circular–linear</em> (CL)
+      regression models a circular response \(\Theta\) using a linear covariate \(X\). A link function \(g\) maps
+      the linear predictor from the real line onto the circle:
+    </p>
+    <div class="math-block">
+      $$ (\Theta_i \mid X_i = x_i) \sim \text{vM}(\mu_i, \kappa), \qquad \mu_i = \mu + g(\eta_i), \qquad \eta_i = a + b x_i, $$
+    </div>
+    <p>
+      where vM is the von Mises distribution with concentration \(\kappa\). The two links compared are
+    </p>
+    <div class="math-block">
+      $$ g_{\text{atan}}(\eta) = 2\arctan(\eta), \qquad g_{\text{SP}}(\eta) = 2\pi\left[\Phi(\eta) - \tfrac12\right]. $$
+    </div>
+    <p>
+      In <b>forward prediction</b> we know \(x\) and predict the angle. In <b>calibration</b> (inverse regression)
+      we observe a new angle and estimate the \(x\) that produced it. A real example is balancing an
+      automotive flywheel: from the angle at which imbalance is observed, infer the corrective weight that is needed.
+      I use the <em>classical</em> calibration approach: fit the forward model, then invert it.
+    </p>
+    <div class="math-block">
+      $$ \hat{x} = \frac{g^{-1}\!\left([\theta_{\text{new}} - \hat\mu]_{2\pi}\right) - \hat a}{\hat b}, \qquad \hat b \neq 0. $$
+    </div>
+    <div class="callout">
+      <span class="k">Research gap</span>
+      <p>The arctangent link has been the default in CL regression since Fisher &amp; Lee (1992), but its suitability
+      for <em>inverse</em> prediction has not been examined in depth. The scaled-probit link is mentioned in the
+      textbooks, yet its properties and performance had not been studied. This work compares the two links in both directions.</p>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <section id="theory" class="wrap">
+    <h2><span class="num">2</span>Why the link matters more for inversion</h2>
+    <p>
+      Both links are odd, continuous, strictly increasing bijections from \(\mathbb{R}\) onto \((-\pi,\pi)\) with
+      \(g(0)=0\), so both are valid “A-monotone” links. They differ in <em>where</em> they are sensitive. The
+      scaled-probit link is steeper at the centre (\(g'_{\text{SP}}(0)=\sqrt{2\pi}\approx2.51\) vs. \(2\)) but
+      saturates faster in the tails, because a Gaussian tail decays faster than a polynomial one:
+    </p>
+    <div class="math-block">
+      $$ g'_{\text{atan}}(\eta) \sim \frac{2}{\eta^{2}}, \qquad g'_{\text{SP}}(\eta) = O\!\left(e^{-\eta^{2}/2}\right), \qquad |\eta|\to\infty. $$
+    </div>
+    <p>
+      Calibration runs this map backwards, and the comparison reverses. Near the angular boundary
+      (\(\delta = \pi - |\theta| \to 0^{+}\)) the inverse-arctangent derivative blows up <em>quadratically</em>,
+      while the inverse scaled-probit derivative grows only slightly faster than \(1/\delta\):
+    </p>
+    <div class="math-block">
+      $$ \left(g^{-1}_{\text{atan}}\right)'(\theta) \sim \frac{2}{\delta^{2}}, \qquad
+         \left(g^{-1}_{\text{SP}}\right)'(\theta) = O\!\left(\frac{1}{\delta\sqrt{\log(2\pi/\delta)}}\right). $$
+    </div>
+    <p>
+      In practice, an observed angle that lands near the direction opposite \(\hat\mu\) can produce an extreme
+      estimate of \(x\) under the arctangent inverse, and response noise or wrapping can easily put it there.
+      The sensitivity of \(\hat x\) also scales with \(1/|\hat b|\), so these derivatives alone do not settle
+      which model predicts better. The simulations address that question.
+    </p>
+
+    <figure class="card">
+      <div class="legend" aria-hidden="true">
+        <span><i class="key-line" style="border-color:var(--arctan)"></i>Arctangent</span>
+        <span><i class="key-line dashed" style="border-color:var(--probit)"></i>Scaled probit</span>
+      </div>
+      <div class="grid-2">
+        <div id="fig-g"></div>
+        <div id="fig-dg"></div>
+        <div id="fig-ginv"></div>
+        <div id="fig-dginv"></div>
+      </div>
+      <figcaption><b>Figure 1.</b> The two links (top) and their inverses (bottom). The inverse-arctangent
+        derivative exceeds the inverse scaled-probit derivative everywhere on \((-\pi,\pi)\) and diverges much faster at the
+        boundaries (note the log scale). Hover to read values.</figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <table class="compare">
+        <thead><tr><th>Property</th><th>Arctangent</th><th>Scaled probit</th></tr></thead>
+        <tbody>
+          <tr><td>Maximum forward derivative</td><td>2</td><td>√(2π) ≈ 2.507</td></tr>
+          <tr><td>Central / tail sensitivity</td><td>Lower / higher</td><td>Higher / lower</td></tr>
+          <tr><td>Saturation</td><td>Gradual</td><td>Rapid</td></tr>
+          <tr><td>Minimum inverse derivative</td><td>0.5</td><td>1/√(2π) ≈ 0.399</td></tr>
+          <tr><td>Inverse-derivative divergence at ±π</td><td>Faster, O(δ⁻²)</td><td>Slower</td></tr>
+          <tr><td>Amplification of angular errors</td><td>Greater</td><td>Smaller</td></tr>
+          <tr><td>Inverse evaluation</td><td>Closed form, tan(θ/2)</td><td>Numerical, Φ⁻¹</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" style="font-size:15px">Geometrically, the arctangent link is an inverse stereographic projection of the unit
+      circle (the restriction of the Cayley transform), which is why its inverse \(\tan(\theta/2)\) reaches infinity at the
+      projection pole. The dissertation derives the asymptotic tail rates in full.</p>
+  </section>
+
+  <!-- ===================================================== -->
+  <section id="estimation" class="wrap">
+    <h2><span class="num">3</span>Estimation</h2>
+    <p>
+      Parameters \(\psi=(\mu,a,b)^\top\) are estimated by minimising the <b>mean cosine loss</b>, which for fixed
+      \(\kappa\) gives the same estimate as maximum likelihood:
+    </p>
+    <div class="math-block">
+      $$ \text{MCL}(\psi) = \frac1n\sum_{i=1}^{n}\left[1-\cos(\theta_i-\mu-g(a+bx_i))\right],\qquad
+         \nabla \text{MCL} = -\frac1n\sum_{i=1}^{n}\sin(\delta_i)\begin{bmatrix}1\\ g'(\eta_i)\\ x_i\,g'(\eta_i)\end{bmatrix}. $$
+    </div>
+    <ul>
+      <li><b>Analytical gradients</b> for both links were derived and checked against centred finite differences and
+        Richardson extrapolation (agreement to ~10⁻¹¹), then supplied to the optimiser.</li>
+      <li><b>L-BFGS-B</b> (via R's <code>optim</code>) handles the box constraint \(\mu\in[-\pi,\pi]\) while leaving \(a, b\) free.</li>
+      <li>The objective is <b>globally non-convex</b>, so each fit uses a <b>multistart</b> scheme: a 24-point grid over
+        \(\mu\) × 20 random \((a_0,b_0)\) draws = 480 starts, keeping the lowest-loss converged solution.</li>
+      <li>Across all 128 principal-configuration settings, every replicate converged from at least 400 of 480 starts
+        (100% fit success). On the real datasets, a 1 920-start configuration matched the 480-start optimum to within 10⁻¹⁴.</li>
+      <li>\(\kappa\) does not move the point estimate, but the asymptotic standard errors scale as \(1/\sqrt{\kappa A(\kappa)}\)
+        (derived from the expected Fisher information), so concentrated data give more precise estimates.</li>
+    </ul>
+  </section>
+
+  <!-- ===================================================== -->
+  <section id="simulation">
+    <div class="wrap">
+      <h2><span class="num">4</span>Monte Carlo simulation study</h2>
+      <p>
+        Data were generated from each link with \(X\sim N(0,1)\), for training sizes
+        \(n\in\{25,\dots,3200\}\) and concentrations \(\kappa\in\{0.5,1,2,5\}\). <b>Both</b> links were fitted to every
+        dataset, so each link is evaluated under correct and incorrect specification. Each setting used 1 000 replicates,
+        with forward and inverse predictions scored on independent test sets of 1 000 observations:
+      </p>
+      <ul>
+        <li><b>AMCL</b>: average mean cosine loss of forward (angle) predictions;</li>
+        <li><b>AMSEₓ</b>: average mean squared error of inverse (\(\hat x\)) predictions;</li>
+        <li><b>AMdAEₓ</b>: average median absolute inverse error, a robust measure of typical accuracy.</li>
+      </ul>
+      <p>
+        Two parameter configurations decide which part of each link the data fall on.
+        The <b>principal</b> configuration \((\mu,a,b)=(0.5,0.25,0.7)\) keeps \(\eta\) mostly central;
+        the <b>alternative</b> configuration \((0.5,3,0.5)\) pushes it into the upper tail, where the arctangent link is the more sensitive one.
+      </p>
+    </div>
+
+    <div class="wrap">
+      <figure class="card">
+        <div id="fig-regions" class="needs-data"></div>
+        <figcaption><b>Figure 2.</b> Forward sensitivity of each link with the central 95% of the linear predictor under
+          each configuration shaded. The principal configuration straddles the peak where scaled probit is steeper.
+          The alternative sits in the tail, where arctangent retains more sensitivity.</figcaption>
+      </figure>
+    </div>
+
+    <div class="wide">
+      <figure class="card" id="explorer">
+        <div class="controls">
+          <label>Configuration
+            <select data-ctl="config">
+              <option value="principal">Principal (0.5, 0.25, 0.7)</option>
+              <option value="alternative">Alternative (0.5, 3, 0.5)</option>
+            </select>
+          </label>
+          <label>Data generated by
+            <select data-ctl="truth">
+              <option value="arctan">Arctangent link</option>
+              <option value="scaled_probit">Scaled-probit link</option>
+            </select>
+          </label>
+          <label>Metric
+            <select data-ctl="metric">
+              <option value="amdae_x">AMdAEₓ (typical inverse error)</option>
+              <option value="amse_x">AMSEₓ (inverse squared error)</option>
+              <option value="amcl">AMCL (forward loss)</option>
+              <option value="mse_b">Parameter MSE: b̂</option>
+              <option value="mse_mu">Parameter MSE: μ̂</option>
+              <option value="mse_a">Parameter MSE: â</option>
+            </select>
+          </label>
+        </div>
+        <div class="legend" aria-hidden="true">
+          <span><i class="key-line" style="border-color:var(--arctan)"></i>Arctangent fit</span>
+          <span><i class="key-line dashed" style="border-color:var(--probit)"></i>Scaled-probit fit</span>
+        </div>
+        <div class="panel-grid needs-data">
+          <div></div><div></div><div></div><div></div>
+        </div>
+        <figcaption><b>Figure 3. Results explorer.</b> <span id="explorer-caption"></span></figcaption>
+        <details>
+          <summary>Show the numbers as a table</summary>
+          <div class="table-scroll"><table id="explorer-table"></table></div>
+        </details>
+      </figure>
+    </div>
+
+    <div class="wrap">
+      <h3>What the simulations show</h3>
+      <ul>
+        <li><b>Parameter recovery.</b> Under correct specification the MSE of \(\hat\mu\), \(\hat a\) and \(\hat b\) falls
+          towards zero as \(n\) grows, which is consistent with MSE-consistency, and higher \(\kappa\) helps most at small \(n\).
+          Under misspecification the errors <em>plateau</em>. With arctangent data at \(n=3200,\kappa=5\), the scaled-probit
+          fit's MSE(\(\hat b\)) stays near 0.044, compared with 0.00007 for the correct link. More data reduces variance
+          but cannot remove the bias from fitting the wrong link.</li>
+        <li><b>Forward prediction barely depends on the link.</b> AMCL curves for the two fits are close, with the
+          correct link slightly ahead as \(\kappa\) increases.</li>
+        <li><b>Inverse prediction depends on it heavily.</b> The arctangent fit's AMSEₓ reaches values in the millions, with Monte Carlo
+          standard errors as large as the estimates. A few extreme inversions near the angular boundary dominate the average.
+          Scaled-probit AMSEₓ stays orders of magnitude lower.</li>
+        <li><b>The typical-error ranking depends on the configuration.</b> Under the principal configuration scaled probit has the
+          lower AMdAEₓ throughout. Under the alternative configuration the ranking <em>reverses</em> as \(n\) and \(\kappa\) grow
+          (at \(n=3200,\kappa=5\): 2.71 vs 2.89 with arctangent data and 3.67 vs 4.85 with scaled-probit data, both in arctangent's favour),
+          yet arctangent still produces extreme squared errors.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <section id="applications">
+    <div class="wrap">
+      <h2><span class="num">5</span>Real-world applications</h2>
+      <p>
+        Both models were fitted to two datasets. Forward and inverse performance was measured in-sample and with
+        leave-one-out cross-validation (LOOCV), and compared against <b>model-free baselines</b>: the training-fold circular
+        mean for forward prediction and the training-fold mean of \(x\) for inverse prediction. Residual diagnostics
+        (von Mises Q–Q/P–P plots, Watson goodness-of-fit tests and a likelihood-ratio test for circular unimodality) found
+        no significant evidence against the von Mises error assumption for either link.
+      </p>
+
+      <h3>5.1 Flywheel balancing (Group 2, n = 15)</h3>
+      <p>
+        Angle of imbalance (response) against corrective weight in inch-ounces (covariate), from
+        Anderson-Cook (1999). Group 2 was chosen because its angles are approximately unimodal (Watson test and the
+        Bolón et al. (2025) unimodality test both fail to reject).
+      </p>
+    </div>
+    <div class="wide">
+      <figure class="card">
+        <div class="legend" aria-hidden="true">
+          <span><i class="key-dot" style="background:var(--text-secondary)"></i>Observed</span>
+          <span><i class="key-line" style="border-color:var(--arctan)"></i>Arctangent fit</span>
+          <span><i class="key-line dashed" style="border-color:var(--probit)"></i>Scaled-probit fit</span>
+        </div>
+        <div class="grid-2">
+          <div id="fig-flywheels-fit" class="needs-data"></div>
+          <div>
+            <div id="fig-flywheels-mcl"></div>
+            <div id="fig-flywheels-mse" style="margin-top:14px"></div>
+          </div>
+        </div>
+        <figcaption><b>Figure 4.</b> The fitted mean-direction curves are almost identical. LOOCV forward loss
+          is similar for both links, but inverse MSE is 78% lower with scaled probit (0.48 vs 2.23). Neither link beats
+          predicting the training mean (0.29).</figcaption>
+        <div class="table-wrap"><table id="tbl-flywheels"></table></div>
+      </figure>
+    </div>
+
+    <div class="wrap">
+      <h3>5.2 European honey buzzard migration (bird B0184, n = 28)</h3>
+      <p>
+        Hourly GPS observations from the Spring-2013 migration (Vansteelant et al., 2017): migration direction (response) against
+        the sidewind velocity relative to the destination (covariate). The calibration question: <em>what sidewind is
+        associated with an observed flight direction?</em> Observations were thinned to 12-hour intervals to remove serial
+        dependence, which the autocorrelation functions before and after thinning confirmed.
+      </p>
+    </div>
+    <div class="wide">
+      <figure class="card">
+        <div class="legend" aria-hidden="true">
+          <span><i class="key-dot" style="background:var(--text-secondary)"></i>Observed</span>
+          <span><i class="key-line" style="border-color:var(--arctan)"></i>Arctangent fit</span>
+          <span><i class="key-line dashed" style="border-color:var(--probit)"></i>Scaled-probit fit</span>
+        </div>
+        <div class="grid-2">
+          <div id="fig-honey-fit" class="needs-data"></div>
+          <div>
+            <div id="fig-honey-mcl"></div>
+            <div id="fig-honey-mse" style="margin-top:14px"></div>
+          </div>
+        </div>
+        <figcaption><b>Figure 5.</b> Forward fits are virtually identical (LOOCV MCL 0.207 vs 0.202). Scaled probit cuts
+          inverse MSE by 23% (17.5 vs 22.7) because its largest error is smaller, while arctangent has a slightly lower median
+          absolute error. Again, neither beats the training-mean baseline (15.6).</figcaption>
+        <div class="table-wrap"><table id="tbl-honey"></table></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <section id="conclusions" class="wrap">
+    <h2><span class="num">6</span>Conclusions</h2>
+    <ol class="findings">
+      <li><b>Good forward fit does not guarantee good calibration.</b> Across the simulations and both datasets, the two links
+        predict angles about equally well, but their inverse predictions differ substantially.</li>
+      <li><b>The arctangent inverse is fragile.</b> Its inverse derivative diverges quadratically at the angular boundary, so
+        rare angles near the direction opposite the fitted baseline produce extreme \(\hat x\) values that dominate squared-error loss.</li>
+      <li><b>Scaled probit is the more stable calibrator under squared error</b>: far lower AMSEₓ in simulation, and 78% / 23%
+        lower LOOCV inverse MSE on the flywheel and honey-buzzard data.</li>
+      <li><b>Typical accuracy depends on where the data fall on the link.</b> When the linear predictor sits in the upper tail,
+        arctangent can achieve lower median absolute error.</li>
+      <li><b>Always benchmark.</b> On both datasets neither model beat a model-free training-mean predictor of \(x\), so a
+        calibration model should be compared against a simple baseline on held-out data before it is used.</li>
+    </ol>
+
+    <h3>Limitations &amp; future work</h3>
+    <ul>
+      <li>Only a symmetric \(N(0,1)\) covariate was simulated. Skewed, heavy-tailed or multimodal covariates would change which link regions are used.</li>
+      <li>The response is conditionally von Mises. Asymmetric generalised von Mises, wrapped Cauchy, or a power-arctangent link
+        \(2\arctan\{\operatorname{sgn}(\eta)|\eta|^{\lambda}\}\) would add flexibility.</li>
+      <li>The estimation criterion targets forward fit. Estimating directly on inverse-prediction loss (inverse calibration) may
+        close the gap to the baseline.</li>
+      <li>Both real datasets are small and observational. Larger, controlled calibration experiments and models with temporal dependence are natural next steps.</li>
+    </ul>
+
+    <div class="callout">
+      <span class="k">Contribution</span>
+      <p>This work extends the inverse CL regression model of Kim &amp; SenGupta (2015) to the scaled-probit link, gives the first
+        theoretical and simulation-based comparison of the two links for forward and inverse prediction, and applies both
+        to real engineering and ecological data.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>This page is an abridged version of my MSc (Advanced Data Analytics) mini-dissertation, Department of Statistics,
+      University of Pretoria, supervised by Prof. Andriette Bekker and Dr Priyanka Nagar. All figures are drawn
+      in the browser from the exported simulation and application results. Proofs, the full literature review,
+      residual diagnostics and the complete results tables are in the full dissertation, available on request.</p>
+    <p>Key references: Fisher &amp; Lee (1992), <i>Biometrics</i>; Kim &amp; SenGupta (2015), <i>Statistical Methods &amp; Applications</i>;
+      Mardia &amp; Jupp (2009), <i>Directional Statistics</i>; Anderson-Cook (1999); Vansteelant et al. (2017); Bolón et al. (2025).</p>
+    <pre>Smith, E.-J. (2026). An investigation of link functions in circular–linear regression.
+MSc mini-dissertation, Department of Statistics, University of Pretoria.</pre>
+  </div>
+</footer>
+
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
