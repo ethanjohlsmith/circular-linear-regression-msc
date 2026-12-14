@@ -1,47 +1,46 @@
-# Abridged MSc dissertation: link functions in circular–linear regression
+# Link functions in circular–linear regression
 
-A static, single-page site summarising the mini-dissertation *An investigation of link functions in
+**Live site:** https://ethanjohlsmith.github.io/circular-linear-regression-msc/
+
+An interactive, abridged version of my MSc dissertation, *An investigation of link functions in
 circular–linear regression* (MSc Advanced Data Analytics, University of Pretoria, 2026).
 
-All figures are drawn in the browser from `assets/data/results.json`, which is exported from the
-simulation and application results by `scripts/export_site_data.R`.
+## The problem
 
-## Structure
+Many measurements are angles: wind direction, time of day, animal headings, the angular position of
+a machine part. Regression models can predict an angle from a linear variable. In **calibration**,
+the model is run backwards: the angle is observed and the variable that produced it is estimated.
+The link function that maps the linear scale onto the circle drives how well this works. Inference
+in this setting has received little study.
 
-```
-index.html                 page content
-assets/css/style.css       styles (light and dark themes)
-assets/js/charts.js        small SVG chart helpers (tooltips, bars, lines)
-assets/js/app.js           builds each figure; link-function maths
-assets/data/results.json   exported simulation and application results
-scripts/export_site_data.R regenerates results.json from the R output folders
-```
+## What I did
 
-## Regenerating the data
+- Compared two link functions, **arctangent** and **scaled probit**, for von Mises regression and
+  inverse prediction. I derived their asymptotic behaviour near the boundary of the circle.
+- Built a simulation study of **256 settings × 1,000 replicates**. In the principal configuration
+  alone, this took **61.4 million** model fits, using multistart L-BFGS-B with analytical gradients.
+- Validated the models on two real datasets (flywheel measurements and honey-buzzard tracking data)
+  with leave-one-out cross-validation against model-free baselines.
 
-From the project root (the folder containing `Prediction_Results for Principal Configuration`, etc.):
+## Key findings
 
-```bash
-Rscript github-pages-site/scripts/export_site_data.R
-```
+- In the simulations, the scaled-probit link gave lower inverse-prediction mean squared error in
+  every setting tested.
+- On the flywheel data, scaled probit reduced held-out inverse MSE by **78%** relative to arctangent.
+- The arctangent inverse amplifies angular noise far more near the boundary, which explains its
+  extreme calibration errors.
 
-## Previewing locally
+## Skills demonstrated
 
-The page loads JSON with `fetch`, so serve it over HTTP instead of opening the file directly:
+- **Statistical modelling:** circular statistics, maximum-likelihood / loss-based estimation,
+  asymptotic analysis, calibration
+- **Simulation and computation:** large-scale Monte Carlo design, numerical optimisation,
+  convergence diagnostics (R)
+- **Model evaluation:** cross-validation, baseline comparison, robust error metrics
+- **Communication:** a self-built interactive site (HTML, CSS, JavaScript, SVG charts, KaTeX)
+  that presents technical results to a general audience
 
-```bash
-python3 -m http.server 8000 --directory github-pages-site
-```
+## About this repository
 
-## Publishing on GitHub Pages
-
-1. Copy the contents of this folder (including `.nojekyll`) into a GitHub repository, either at the
-   repository root or in a `docs/` folder.
-2. In the repository, go to **Settings → Pages**, choose **Deploy from a branch**, and select the branch
-   and folder (`/` or `/docs`).
-3. The site will be published at `https://<username>.github.io/<repository>/`.
-
-## Optional links
-
-The hero has a hidden "Code & data" button in `index.html` (`#link-code`). To show it, set its
-`href` and remove the `hidden` attribute. The full dissertation PDF is intentionally not published.
+The site is static, and every chart is drawn in the browser from `assets/data/results.json`.
+`scripts/export_site_data.R` exports that file from the original R results.
