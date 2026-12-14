@@ -110,7 +110,7 @@
       saturates faster in the tails, because a Gaussian tail decays faster than a polynomial one:
     </p>
     <div class="math-block">
-      $$ g'_{\text{atan}}(\eta) \sim \frac{2}{\eta^{2}}, \qquad g'_{\text{SP}}(\eta) = O\!\left(e^{-\eta^{2}/2}\right), \qquad |\eta|\to\infty. $$
+      $$ g'_{\text{atan}}(\eta) \sim \frac{2}{\eta^{2}}, \qquad g'_{\text{SP}}(\eta) \sim \sqrt{2\pi}\,e^{-\eta^{2}/2}, \qquad |\eta|\to\infty. $$
     </div>
     <p>
       Calibration runs this map backwards, and the comparison reverses. Near the angular boundary
@@ -119,7 +119,7 @@
     </p>
     <div class="math-block">
       $$ \left(g^{-1}_{\text{atan}}\right)'(\theta) \sim \frac{2}{\delta^{2}}, \qquad
-         \left(g^{-1}_{\text{SP}}\right)'(\theta) = O\!\left(\frac{1}{\delta\sqrt{\log(2\pi/\delta)}}\right). $$
+         \left(g^{-1}_{\text{SP}}\right)'(\theta) \sim \frac{1}{\delta\sqrt{2\log(2\pi/\delta)}}, \qquad \delta\to0^{+}. $$
     </div>
     <p>
       In practice, an observed angle that lands near the direction opposite \(\hat\mu\) can produce an extreme
@@ -152,7 +152,7 @@
           <tr><td>Central / tail sensitivity</td><td>Lower / higher</td><td>Higher / lower</td></tr>
           <tr><td>Saturation</td><td>Gradual</td><td>Rapid</td></tr>
           <tr><td>Minimum inverse derivative</td><td>0.5</td><td>1/√(2π) ≈ 0.399</td></tr>
-          <tr><td>Inverse-derivative divergence at ±π</td><td>Faster, O(δ⁻²)</td><td>Slower</td></tr>
+          <tr><td>Inverse-derivative divergence at ±π</td><td>Faster, ∼ 2/δ²</td><td>Slower</td></tr>
           <tr><td>Amplification of angular errors</td><td>Greater</td><td>Smaller</td></tr>
           <tr><td>Inverse evaluation</td><td>Closed form, tan(θ/2)</td><td>Numerical, Φ⁻¹</td></tr>
         </tbody>
